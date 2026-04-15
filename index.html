@@ -1,0 +1,929 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Guitar Theory OS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg0:#0d0b09;--bg1:#131110;--bg2:#1a1714;--bg3:#222018;
+  --br0:#2a2520;--br1:#3a342e;--br2:#52483f;
+  --tx0:#e8e0d0;--tx1:#a09080;--tx2:#605848;--tx3:#3a3228;
+  --acc-orange:#D85A30;--acc-blue:#3d8fd4;--acc-purple:#7F77DD;
+  --acc-teal:#1D9E75;--acc-amber:#BA7517;--acc-pink:#c45578;--acc-red:#a03030;--acc-green:#4a9020;
+  --radius:6px;--radius-lg:10px;
+  --font-ui:'IBM Plex Sans',sans-serif;--font-mono:'IBM Plex Mono',monospace;
+}
+html,body{background:var(--bg0);color:var(--tx0);font-family:var(--font-ui);font-size:14px;min-height:100vh}
+
+/* ── LAYOUT ─────────────────────────────────────── */
+.app{max-width:820px;margin:0 auto;padding:24px 16px 60px}
+.hdr{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:1.5rem;padding-bottom:1rem;border-bottom:0.5px solid var(--br0);gap:12px;flex-wrap:wrap}
+.hdr-title{font-size:18px;font-weight:500;letter-spacing:-.01em;color:var(--tx0)}
+.hdr-sub{font-size:10px;color:var(--tx2);text-transform:uppercase;letter-spacing:.1em;margin-top:3px}
+.hdr-right{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+
+/* ── CONTROLS ───────────────────────────────────── */
+.btn{display:inline-flex;align-items:center;gap:5px;padding:6px 12px;border:0.5px solid var(--br1);border-radius:var(--radius);background:transparent;cursor:pointer;font-size:12px;color:var(--tx1);font-family:var(--font-ui);transition:all .15s}
+.btn:hover{border-color:var(--br2);color:var(--tx0)}
+.btn.on{border-color:var(--tx0);color:var(--tx0)}
+.btn.accent{border-color:var(--acc-orange);color:var(--acc-orange)}
+select{padding:5px 9px;border:0.5px solid var(--br1);border-radius:var(--radius);background:var(--bg2);color:var(--tx0);font-size:12px;font-family:var(--font-ui);cursor:pointer;outline:none;transition:border-color .15s}
+select:hover{border-color:var(--br2)}
+.ctrl{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.ctrl-label{font-size:10px;color:var(--tx2);text-transform:uppercase;letter-spacing:.08em}
+
+/* ── TABS ───────────────────────────────────────── */
+.tabs{display:flex;border-bottom:0.5px solid var(--br0);margin-bottom:1.4rem;overflow-x:auto;scrollbar-width:none;gap:2px}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{padding:8px 14px;border:none;border-bottom:2px solid transparent;background:transparent;cursor:pointer;font-size:12px;font-family:var(--font-ui);color:var(--tx2);white-space:nowrap;margin-bottom:-1px;transition:color .15s,border-color .15s;letter-spacing:.01em}
+.tabs button.on{color:var(--tx0);border-bottom-color:var(--acc-orange)}
+.tabs button:hover:not(.on){color:var(--tx1)}
+.sec{display:none}.sec.on{display:block;animation:fadein .18s ease}
+@keyframes fadein{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+
+/* ── FRETBOARD ──────────────────────────────────── */
+.fbwrap{border-radius:var(--radius-lg);overflow:hidden;border:0.5px solid var(--br0);margin-bottom:10px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;margin:6px 0 4px}
+.leg-item{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--tx2)}
+.leg-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.ibox{background:var(--bg2);border-radius:var(--radius);padding:10px 14px;font-size:12px;color:var(--tx1);line-height:1.7;border-left:2px solid var(--br1);display:none;margin-top:8px}
+.ibox.v{display:block;animation:fadein .2s ease}
+.badge{display:inline-block;padding:2px 7px;border-radius:4px;font-size:11px;font-family:var(--font-mono);margin:1px 2px;background:var(--bg3);border:0.5px solid var(--br1);color:var(--tx1)}
+
+/* ── QUIZ ───────────────────────────────────────── */
+.quiz-box{text-align:center;padding:18px 12px 14px;background:var(--bg2);border-radius:var(--radius-lg)}
+.quiz-note{font-size:56px;font-weight:500;color:var(--tx0);line-height:1;font-family:var(--font-mono);letter-spacing:-.03em}
+.quiz-hint{font-size:11px;color:var(--tx2);margin-top:8px}
+
+/* ── SCALE DEGREES ──────────────────────────────── */
+.degs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:1rem}
+.deg{padding:7px 10px;border:0.5px solid var(--br1);border-radius:var(--radius);text-align:center;min-width:50px;cursor:default;transition:transform .15s}
+.deg:hover{transform:translateY(-2px)}
+.deg.ton{border-color:var(--acc-orange);background:rgba(216,90,48,.08)}
+.deg.dom_{border-color:var(--acc-blue);background:rgba(61,143,212,.08)}
+.deg-r{font-size:13px;font-weight:500;font-family:var(--font-mono);color:var(--tx0)}
+.deg-n{font-size:10px;color:var(--tx1);margin-top:2px}
+
+/* ── PROGRESSION CARDS ──────────────────────────── */
+.pcard{background:var(--bg1);border:0.5px solid var(--br0);border-radius:var(--radius-lg);padding:10px 13px;margin-bottom:6px;cursor:pointer;transition:border-color .15s,transform .15s}
+.pcard:hover{border-color:var(--br1);transform:translateX(2px)}
+.pcard.open{border-color:var(--br1)}
+.pcard-name{font-weight:500;font-size:13px;color:var(--tx0)}
+.pcard-roman{font-size:11px;color:var(--acc-blue);margin-top:3px;font-family:var(--font-mono)}
+.pcard-detail{font-size:12px;color:var(--tx1);line-height:1.6;display:none;margin-top:8px;padding-top:8px;border-top:0.5px solid var(--br0)}
+.pcard.open .pcard-detail{display:block}
+
+/* ── EMOTIONS MODULE ────────────────────────────── */
+.insight{background:var(--bg2);border-radius:var(--radius-lg);padding:13px 15px;margin-bottom:1.4rem;border-left:2px solid var(--br1)}
+.insight p{font-size:13px;color:var(--tx1);line-height:1.75}
+.insight strong{color:var(--tx0)}
+
+.iv-row{display:flex;gap:4px;flex-wrap:wrap;align-items:center;margin-bottom:8px}
+.iv-cell{width:32px;height:32px;border-radius:var(--radius);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:500;font-family:var(--font-mono);border:0.5px solid var(--br0);background:var(--bg3);color:var(--tx2);flex-shrink:0;transition:all .2s}
+.iv-cell.iv-root{background:var(--acc-orange);border-color:var(--acc-orange);color:#fff}
+.iv-cell.iv-m3{background:var(--acc-purple);border-color:var(--acc-purple);color:#fff}
+.iv-cell.iv-M3{background:var(--acc-blue);border-color:var(--acc-blue);color:#fff}
+.iv-cell.iv-p5{background:var(--acc-teal);border-color:var(--acc-teal);color:#fff}
+.iv-cell.iv-b7{background:var(--acc-amber);border-color:var(--acc-amber);color:#fff}
+.iv-cell.iv-M7{background:var(--acc-pink);border-color:var(--acc-pink);color:#fff}
+.iv-cell.iv-gap{opacity:.18}
+.iv-note{font-size:12px;color:var(--tx1);margin-bottom:4px}
+
+.chord-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:8px;margin-bottom:1rem}
+.chord-card{background:var(--bg1);border:0.5px solid var(--br0);border-radius:var(--radius-lg);padding:12px 13px;cursor:pointer;transition:border-color .15s,transform .15s;position:relative;overflow:hidden}
+.chord-card::after{content:'';position:absolute;bottom:0;left:0;right:0;height:2px;opacity:0;transition:opacity .2s}
+.chord-card.active::after,.chord-card:hover::after{opacity:1}
+.chord-card:hover{border-color:var(--br1);transform:translateY(-1px)}
+.chord-card.active{border-color:var(--br2)}
+.cc-accent{position:absolute;top:0;right:0;width:3px;height:100%;border-radius:0 var(--radius-lg) var(--radius-lg) 0}
+.cc-name{font-size:14px;font-weight:500;color:var(--tx0);margin-bottom:3px}
+.cc-mood{font-size:11px;font-weight:500;margin-bottom:5px}
+.cc-formula{font-size:11px;color:var(--tx2);font-family:var(--font-mono)}
+.cc-play{font-size:10px;color:var(--tx2);margin-top:6px;opacity:0;transition:opacity .15s}
+.chord-card:hover .cc-play{opacity:1}
+
+.detail-box{background:var(--bg2);border-radius:var(--radius-lg);padding:14px 16px;margin-bottom:1.4rem;display:none;animation:fadein .2s ease}
+.detail-box.v{display:block}
+.db-name{font-size:17px;font-weight:500;margin-bottom:5px}
+.db-meta{font-size:11px;color:var(--tx2);margin-bottom:10px;font-family:var(--font-mono)}
+.db-desc{font-size:13px;color:var(--tx1);line-height:1.75;margin-bottom:8px}
+.db-tip{font-size:12px;color:var(--tx2);border-top:0.5px solid var(--br0);padding-top:8px}
+.db-tip strong{color:var(--tx1)}
+
+/* ── FUNCTION ARC ───────────────────────────────── */
+.arc-section{margin-top:1.4rem}
+.arc-row{display:flex;gap:6px;margin-bottom:8px;overflow-x:auto;padding-bottom:2px}
+.arc-step{flex:1;min-width:76px;padding:8px 6px;border-radius:var(--radius);text-align:center;border:0.5px solid var(--br0)}
+.arc-roman{font-size:14px;font-weight:500;font-family:var(--font-mono);color:var(--tx0)}
+.arc-fn{font-size:9px;text-transform:uppercase;letter-spacing:.07em;margin-top:2px}
+.arc-feel{font-size:11px;color:var(--tx1);margin-top:4px}
+.arc-home{background:rgba(216,90,48,.08);border-color:rgba(216,90,48,.3)}.arc-home .arc-fn{color:var(--acc-orange)}
+.arc-move{background:rgba(61,143,212,.06);border-color:rgba(61,143,212,.25)}.arc-move .arc-fn{color:var(--acc-blue)}
+.arc-ten{background:rgba(186,117,23,.08);border-color:rgba(186,117,23,.3)}.arc-ten .arc-fn{color:var(--acc-amber)}
+.arc-bit{background:rgba(127,119,221,.07);border-color:rgba(127,119,221,.25)}.arc-bit .arc-fn{color:var(--acc-purple)}
+
+.story-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.story-card{background:var(--bg1);border:0.5px solid var(--br0);border-radius:var(--radius-lg);padding:10px 12px}
+.story-title{font-size:12px;font-weight:500;color:var(--tx0);margin-bottom:4px}
+.story-prog{font-size:11px;color:var(--acc-blue);margin-bottom:4px;font-family:var(--font-mono)}
+.story-feel{font-size:11px;color:var(--tx2);line-height:1.5}
+
+/* ── BUILDER ────────────────────────────────────── */
+.builder-section{margin-top:1.4rem;border-top:0.5px solid var(--br0);padding-top:1.2rem}
+.builder-hint{font-size:11px;color:var(--tx2);margin:0 0 10px;line-height:1.6}
+.builder-lane{min-height:72px;background:var(--bg1);border:0.5px solid var(--br0);border-radius:var(--radius-lg);padding:10px 12px;display:flex;align-items:center;gap:8px;flex-wrap:nowrap;overflow-x:auto;margin-bottom:10px;scrollbar-width:thin;scrollbar-color:var(--br1) transparent;transition:border-color .15s}
+.builder-lane.drag-active{border-color:var(--br1)}
+.builder-lane::-webkit-scrollbar{height:4px}.builder-lane::-webkit-scrollbar-thumb{background:var(--br1);border-radius:2px}
+.builder-empty{font-size:12px;color:var(--tx3);pointer-events:none;white-space:nowrap;padding:4px 2px}
+.b-chip{display:flex;align-items:stretch;background:var(--bg3);border:0.5px solid var(--br1);border-radius:var(--radius);cursor:grab;flex-shrink:0;transition:border-color .15s,transform .15s,background .15s;user-select:none}
+.b-chip:active{cursor:grabbing}
+.b-chip.playing{border-color:var(--acc-orange);background:rgba(216,90,48,.14);transform:translateY(-3px)}
+.b-chip.drag-over{border-color:var(--acc-blue);transform:scale(1.06)}
+.b-chip-body{padding:9px 11px;min-width:52px;text-align:center;cursor:pointer}
+.b-chip-body:hover .b-chip-roman{color:var(--acc-orange)}
+.b-chip-roman{font-size:13px;font-weight:500;font-family:var(--font-mono);color:var(--tx0);transition:color .15s}
+.b-chip-name{font-size:10px;color:var(--tx2);margin-top:2px}
+.b-chip-del{padding:0 8px;border-left:0.5px solid var(--br0);color:var(--tx2);font-size:16px;cursor:pointer;transition:color .1s;display:flex;align-items:center;line-height:1}
+.b-chip-del:hover{color:var(--acc-red)}
+.b-chip-arrow{display:flex;align-items:center;padding:0 4px;color:var(--tx3);font-size:12px;pointer-events:none;flex-shrink:0}
+.builder-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.play-btn{display:inline-flex;align-items:center;gap:6px;padding:7px 16px;border:0.5px solid var(--acc-orange);border-radius:var(--radius);background:transparent;cursor:pointer;font-size:12px;color:var(--acc-orange);font-family:var(--font-ui);transition:all .15s;font-weight:500}
+.play-btn:hover{background:rgba(216,90,48,.08)}
+.play-btn.playing{background:rgba(216,90,48,.12)}
+.bpm-wrap{display:flex;align-items:center;gap:6px}
+.bpm-label{font-size:11px;color:var(--tx2);white-space:nowrap}
+input[type=range].bpm-sl{width:90px;height:4px;accent-color:var(--acc-orange);cursor:pointer}
+.loop-label{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--tx2);cursor:pointer}
+.loop-label input{accent-color:var(--acc-orange);cursor:pointer}
+
+/* ── PLAN ───────────────────────────────────────── */
+.wcard{background:var(--bg1);border:0.5px solid var(--br0);border-radius:var(--radius-lg);padding:12px 14px;margin-bottom:7px}
+.wcard-title{display:flex;align-items:center;gap:8px;font-weight:500;font-size:13px;color:var(--tx0);margin-bottom:7px}
+.wnum{width:20px;height:20px;border-radius:50%;background:var(--bg3);border:0.5px solid var(--br1);display:flex;align-items:center;justify-content:center;font-size:10px;font-family:var(--font-mono);color:var(--tx2);flex-shrink:0}
+.wlist{list-style:none;padding:0}
+.wlist li{font-size:12px;color:var(--tx1);padding:4px 0 4px 14px;position:relative;line-height:1.6;border-bottom:0.5px solid var(--br0)}
+.wlist li:last-child{border-bottom:none}
+.wlist li::before{content:'›';position:absolute;left:2px;color:var(--tx2);font-size:13px;top:3px}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="hdr">
+    <div>
+      <div class="hdr-title">Guitar Theory OS</div>
+      <div class="hdr-sub">Diapasón · Emociones · Escalas · Progresiones</div>
+    </div>
+    <div class="hdr-right">
+      <select id="globalRoot" onchange="onRootChange()">
+        <option>C</option><option>C#</option><option>D</option><option>D#</option>
+        <option>E</option><option>F</option><option>F#</option><option>G</option>
+        <option selected>A</option><option>A#</option><option>B</option>
+      </select>
+      <button class="btn" id="sndBtn" onclick="toggleSound()">
+        <svg viewBox="0 0 16 16" fill="none" style="width:13px;height:13px;flex-shrink:0">
+          <path d="M3 6H1v4h2l4 3V3L3 6z" fill="currentColor"/>
+          <path id="sw1" d="M11 5c1 1 1 5 0 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" fill="none" opacity="0"/>
+          <path id="sw2" d="M13 3c2 2 2 8 0 10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" fill="none" opacity="0"/>
+        </svg>
+        <span id="sndLbl">Sonido OFF</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button class="on" onclick="showTab('fb',this)">Diapasón</button>
+    <button onclick="showTab('em',this)">Emociones</button>
+    <button onclick="showTab('sc',this)">Escalas</button>
+    <button onclick="showTab('pr',this)">Progresiones</button>
+    <button onclick="showTab('pl',this)">Plan</button>
+  </div>
+
+  <!-- ── DIAPASÓN ── -->
+  <div id="sec-fb" class="sec on">
+    <div class="ctrl">
+      <span class="ctrl-label">Nota</span>
+      <select id="fn" onchange="renderFB()"></select>
+      <button class="btn" id="pbtn" onclick="togglePrac()">Modo práctica</button>
+    </div>
+    <div class="fbwrap"><svg id="fbsvg" style="display:block"></svg></div>
+    <div class="legend">
+      <div class="leg-item"><div class="leg-dot" style="background:var(--acc-blue)"></div>Nota seleccionada</div>
+      <div class="leg-item"><div class="leg-dot" style="background:#2a2218;border:0.5px solid #555"></div>Toca para escuchar + ver posiciones</div>
+    </div>
+    <div id="fbinfo" class="ibox"></div>
+  </div>
+
+  <!-- ── EMOCIONES ── -->
+  <div id="sec-em" class="sec">
+    <div class="insight">
+      <p><strong>El intervalo es el sentimiento.</strong> Cada acorde tiene una distancia interna — esa distancia es lo que genera emoción. Un solo semitono de diferencia cambia completamente el color. Activa el sonido y toca cada tipo de acorde para conectar la teoría con lo que escuchas.</p>
+    </div>
+
+    <p class="ctrl-label" style="margin-bottom:10px">El semitono que lo cambia todo</p>
+    <div id="iv-display"></div>
+    <div class="ctrl" style="margin-bottom:1.4rem">
+      <button class="btn on" onclick="showIv('maj',this)">Mayor</button>
+      <button class="btn" onclick="showIv('min',this)">Menor</button>
+      <button class="btn" onclick="showIv('dom7',this)">Dom. 7</button>
+      <button class="btn" onclick="showIv('maj7',this)">Mayor 7</button>
+      <button class="btn" onclick="showIv('sus2',this)">Sus2</button>
+      <button class="btn" onclick="showIv('sus4',this)">Sus4</button>
+    </div>
+
+    <p class="ctrl-label" style="margin-bottom:10px">Paleta emocional — toca un acorde</p>
+    <div class="chord-grid" id="chord-grid"></div>
+    <div class="detail-box" id="detail-box"></div>
+
+    <div class="arc-section">
+      <p class="ctrl-label" style="margin-bottom:10px">La función crea la historia</p>
+      <div class="arc-row">
+        <div class="arc-step arc-home"><div class="arc-roman">I</div><div class="arc-fn">Tónica</div><div class="arc-feel">hogar</div></div>
+        <div class="arc-step arc-move"><div class="arc-roman">IV</div><div class="arc-fn">Subdominante</div><div class="arc-feel">movimiento</div></div>
+        <div class="arc-step arc-ten"><div class="arc-roman">V</div><div class="arc-fn">Dominante</div><div class="arc-feel">tensión</div></div>
+        <div class="arc-step arc-home"><div class="arc-roman">I</div><div class="arc-fn">Tónica</div><div class="arc-feel">resolución</div></div>
+      </div>
+      <div class="arc-row">
+        <div class="arc-step arc-bit"><div class="arc-roman">vi</div><div class="arc-fn">Rel. menor</div><div class="arc-feel">melancólico</div></div>
+        <div class="arc-step arc-move"><div class="arc-roman">ii</div><div class="arc-fn">Supertónica</div><div class="arc-feel">tensión suave</div></div>
+        <div class="arc-step arc-ten"><div class="arc-roman">V7</div><div class="arc-fn">Dom. con 7ª</div><div class="arc-feel">tensión máxima</div></div>
+        <div class="arc-step arc-home"><div class="arc-roman">I</div><div class="arc-fn">Tónica</div><div class="arc-feel">alivio</div></div>
+      </div>
+      <div class="story-grid">
+        <div class="story-card">
+          <div class="story-title">Pop — seguridad emocional</div>
+          <div class="story-prog">I → V → vi → IV</div>
+          <div class="story-feel">Certeza → movimiento → melancolía → apertura. Predecible y por eso funciona.</div>
+        </div>
+        <div class="story-card">
+          <div class="story-title">Rock menor — tensión sin descanso</div>
+          <div class="story-prog">i → VII → VI → VII</div>
+          <div class="story-feel">Sin resolución real. Círculo de tensión. Stairway, Creep, Nothing Else Matters.</div>
+        </div>
+        <div class="story-card">
+          <div class="story-title">Bittersweet — emoción compleja</div>
+          <div class="story-prog">vi → IV → I → V</div>
+          <div class="story-feel">Empieza en la sombra, busca la luz. La emoción más humana del pop.</div>
+        </div>
+        <div class="story-card">
+          <div class="story-title">Jazz — tensión que resuelve</div>
+          <div class="story-prog">ii → V7 → I</div>
+          <div class="story-feel">La gravedad de la música tonal. Tensión en dos pasos, resolución perfecta.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── ESCALAS ── -->
+  <div id="sec-sc" class="sec">
+    <div class="ctrl">
+      <span class="ctrl-label">Escala</span>
+      <select id="stype" onchange="renderSC()">
+        <option value="penta_minor">Pentatónica menor</option>
+        <option value="major">Mayor</option>
+        <option value="minor">Menor natural</option>
+        <option value="penta_major">Pentatónica mayor</option>
+        <option value="blues">Blues</option>
+        <option value="dorian">Dórico</option>
+        <option value="mixolydian">Mixolidio</option>
+      </select>
+    </div>
+    <div class="fbwrap"><svg id="scsvg" style="display:block"></svg></div>
+    <div class="legend">
+      <div class="leg-item"><div class="leg-dot" style="background:var(--acc-orange)"></div>Tónica</div>
+      <div class="leg-item"><div class="leg-dot" style="background:var(--acc-blue)"></div>Notas de la escala</div>
+      <div class="leg-item"><div class="leg-dot" style="background:#191510;border:0.5px solid #3a3028"></div>Fuera de escala</div>
+    </div>
+    <div id="scinfo" class="ibox v" style="display:block"></div>
+  </div>
+
+  <!-- ── PROGRESIONES ── -->
+  <div id="sec-pr" class="sec">
+    <div class="ctrl">
+      <span class="ctrl-label">Modo</span>
+      <select id="pmode" onchange="renderPR()">
+        <option value="major">Mayor</option>
+        <option value="minor">Menor</option>
+      </select>
+    </div>
+    <p style="font-size:10px;color:var(--tx2);text-transform:uppercase;letter-spacing:.08em;margin:0 0 6px">Acordes diatónicos</p>
+    <p style="font-size:11px;color:var(--tx2);margin:0 0 8px">Toca un acorde para escucharlo · Toca dos veces para añadirlo al constructor</p>
+    <div id="degrow" class="degs"></div>
+    <p style="font-size:10px;color:var(--tx2);text-transform:uppercase;letter-spacing:.08em;margin:0 0 8px">Progresiones comunes</p>
+    <div id="plist"></div>
+
+    <div class="builder-section">
+      <p style="font-size:10px;color:var(--tx2);text-transform:uppercase;letter-spacing:.08em;margin:0 0 6px">Constructor de progresiones</p>
+      <p class="builder-hint">Haz clic dos veces en un acorde diatónico para añadirlo · Arrastra los chips para reordenar · Clic en un chip para escucharlo solo</p>
+      <div class="builder-lane" id="builderLane">
+        <span class="builder-empty">← Toca dos veces un acorde arriba para añadirlo</span>
+      </div>
+      <div class="builder-controls">
+        <button class="play-btn" id="playBtn" onclick="togglePlay()">▶ Reproducir</button>
+        <button class="btn" onclick="clearBuilder()">Limpiar</button>
+        <div class="bpm-wrap">
+          <span class="bpm-label">BPM <strong id="bpmVal" style="color:var(--tx0)">72</strong></span>
+          <input type="range" class="bpm-sl" id="bpmSlider" min="40" max="180" value="72" oninput="document.getElementById('bpmVal').textContent=this.value">
+        </div>
+        <label class="loop-label"><input type="checkbox" id="loopChk"> Loop</label>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── PLAN ── -->
+  <div id="sec-pl" class="sec">
+    <p style="font-size:13px;color:var(--tx1);margin:0 0 1rem;line-height:1.7">Para guitarristas que ya saben acordes básicos y quieren entender la teoría. Aprox. 4–5 semanas × 20–30 min/día de práctica deliberada.</p>
+    <div id="planlist"></div>
+  </div>
+
+</div><!-- /app -->
+
+<script>
+// ── CONSTANTS ─────────────────────────────────────────────────
+const N=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+const OPEN_S=[4,11,7,2,9,4];
+const OPEN_MIDI=[64,59,55,50,45,40];
+const SN=['e','B','G','D','A','E'];
+const STR_C=['#d4c8a0','#ccc090','#bcb080','#a89060','#886848','#604030'];
+const STR_W=[0.6,0.8,1.0,1.3,1.7,2.1];
+const NF=12;
+
+// fretboard geometry
+const LP=32,OW=44,FW=47,SH=36,TP=28;
+const SW=LP+OW+NF*FW+8, SH2=TP+5*SH+14;
+function nutX(){return LP+OW;}
+function fDX(f){return nutX()+(f-.5)*FW;}
+function oDX(){return LP+OW/2;}
+function sY(s){return TP+s*SH;}
+function gn(s,f){return N[(OPEN_S[s]+f)%12];}
+
+// ── AUDIO ──────────────────────────────────────────────────────
+let sndOn=false,aCtx=null;
+function getCtx(){
+  if(!aCtx) aCtx=new(window.AudioContext||window.webkitAudioContext)();
+  if(aCtx.state==='suspended') aCtx.resume();
+  return aCtx;
+}
+function playMidi(midi,delay=0,dur=2.2,vol=0.28){
+  if(!sndOn) return;
+  try{
+    const ctx=getCtx(),now=ctx.currentTime+delay;
+    const freq=440*Math.pow(2,(midi-69)/12);
+    const env=ctx.createGain();
+    env.gain.setValueAtTime(0,now);
+    env.gain.linearRampToValueAtTime(vol,now+.005);
+    env.gain.exponentialRampToValueAtTime(.001,now+dur);
+    const filt=ctx.createBiquadFilter();
+    filt.type='lowpass';
+    filt.frequency.setValueAtTime(freq*9,now);
+    filt.frequency.exponentialRampToValueAtTime(freq*1.6,now+.35);
+    filt.Q.value=1.2;
+    env.connect(filt);filt.connect(ctx.destination);
+    [1,2,3,4,5,6].forEach((h,i)=>{
+      const o=ctx.createOscillator(),g=ctx.createGain();
+      o.type=i<2?'triangle':'sine';
+      o.frequency.value=freq*h;
+      o.detune.value=(Math.random()-.5)*5;
+      g.gain.value=[.4,.24,.13,.06,.025,.01][i];
+      o.connect(g);g.connect(env);
+      o.start(now);o.stop(now+dur);
+    });
+  }catch(e){}
+}
+function playFret(s,f,delay=0){
+  playMidi(OPEN_MIDI[s]+f,delay);
+}
+function playChordArp(intervals){
+  const ri=N.indexOf(document.getElementById('globalRoot').value);
+  const base=48+ri;
+  intervals.forEach((iv,i)=>playMidi(base+iv,i*0.14));
+}
+function playIvSeq(semisArr){
+  const ri=N.indexOf(document.getElementById('globalRoot').value);
+  const base=48+ri;
+  semisArr.forEach((s,i)=>playMidi(base+s,i*0.22));
+}
+function toggleSound(){
+  sndOn=!sndOn;
+  if(sndOn) try{getCtx();}catch(e){}
+  document.getElementById('sndBtn').classList.toggle('on',sndOn);
+  document.getElementById('sndLbl').textContent=sndOn?'Sonido ON':'Sonido OFF';
+  document.getElementById('sw1').setAttribute('opacity',sndOn?'1':'0');
+  document.getElementById('sw2').setAttribute('opacity',sndOn?'1':'0');
+}
+
+// ── SVG FRETBOARD ──────────────────────────────────────────────
+function buildFB(svgId,opts){
+  const{hl=[],root=null,iCol=null,click=true,quiz=false,hFn='hFB'}=opts||{};
+  const svg=document.getElementById(svgId);if(!svg)return;
+  svg.setAttribute('width',SW);svg.setAttribute('height',SH2);
+  let h=`<style>.nd{cursor:pointer}.nd:hover{opacity:.8}</style>`;
+  h+=`<rect width="${SW}" height="${SH2}" fill="#0e0c0a"/>`;
+  h+=`<rect x="0" y="0" width="${nutX()}" height="${SH2}" fill="#110e0c"/>`;
+  for(const mf of[3,5,7,9,12]){
+    const x=fDX(mf),my=TP+2.5*SH;
+    if(mf===12){h+=`<circle cx="${x}" cy="${my-SH}" r="5" fill="#2a2218"/>`;h+=`<circle cx="${x}" cy="${my+SH}" r="5" fill="#2a2218"/>`;}
+    else h+=`<circle cx="${x}" cy="${my}" r="5" fill="#2a2218"/>`;
+  }
+  for(let f=1;f<=NF;f++){
+    const lx=nutX()+f*FW;
+    h+=`<line x1="${lx}" y1="${TP-4}" x2="${lx}" y2="${sY(5)+4}" stroke="#3a3028" stroke-width=".5"/>`;
+  }
+  for(let s=0;s<6;s++){
+    h+=`<line x1="${LP}" y1="${sY(s)}" x2="${SW-4}" y2="${sY(s)}" stroke="${STR_C[s]}" stroke-width="${STR_W[s]}"/>`;
+  }
+  h+=`<rect x="${nutX()-4}" y="${TP-10}" width="8" height="${sY(5)-TP+20}" fill="#C8A050" rx="2"/>`;
+  for(let f=1;f<=NF;f++){
+    h+=`<text x="${fDX(f)}" y="${TP-12}" text-anchor="middle" font-size="10" fill="#4a4038">${f}</text>`;
+  }
+  for(let s=0;s<6;s++){
+    h+=`<text x="${LP-5}" y="${sY(s)+4}" text-anchor="end" font-size="11" font-weight="500" fill="${STR_C[s]}">${SN[s]}</text>`;
+  }
+  for(let s=0;s<6;s++){
+    for(let f=0;f<=NF;f++){
+      const n=gn(s,f);
+      const cx=f===0?oDX():fDX(f),cy=sY(s);
+      let fill,tc,op=1,lbl=quiz?'?':n;
+      if(quiz){fill='#252018';tc='#666';}
+      else if(iCol){
+        const c=iCol(n);
+        if(c){fill=c;tc='#fff';}else{fill='#191510';tc='#333';op=.38;}
+      }else if(hl.length){
+        const inSc=hl.includes(n),isR=n===root;
+        if(!inSc){fill='#191510';tc='#333';op=.3;}
+        else if(isR){fill='#D85A30';tc='#fff';}
+        else{fill='#3d8fd4';tc='#fff';}
+      }else if(root){
+        if(n===root){fill='#3d8fd4';tc='#fff';}else{fill='#252018';tc='#888';}
+      }else{fill='#252018';tc='#888';}
+      const oc=click?`onclick="${hFn}('${n}',${s},${f})"`:' ';
+      h+=`<g class="${click?'nd':''}" ${oc} opacity="${op}">`;
+      h+=`<circle cx="${cx}" cy="${cy}" r="12" fill="${fill}" stroke="#3a3028" stroke-width=".5"/>`;
+      h+=`<text x="${cx}" y="${cy+4}" text-anchor="middle" font-size="${n.length>2?8:10}" font-weight="500" fill="${tc}" style="pointer-events:none">${lbl}</text>`;
+      h+=`</g>`;
+    }
+  }
+  svg.innerHTML=h;
+}
+
+// ── FRETBOARD TAB ──────────────────────────────────────────────
+let pracMode=false,pracTarget=null,curTab='fb';
+
+function hFB(n,s,f){
+  playFret(s,f);
+  if(curTab!=='fb')return;
+  if(pracMode){
+    const info=document.getElementById('fbinfo');
+    info.className='ibox v';
+    if(n===pracTarget){
+      info.innerHTML=`<span style="color:#4a9020;font-weight:500">Correcto.</span> Era <strong>${n}</strong> — cuerda ${SN[s]}, traste ${f}. Siguiente en 1.5s…`;
+      setTimeout(newQuiz,1500);
+    }else{
+      info.innerHTML=`<span style="color:#a03030;font-weight:500">No.</span> Esa posición es <strong>${n}</strong>. Busca: <strong style="font-size:18px;color:var(--tx0)">${pracTarget}</strong>`;
+    }
+    return;
+  }
+  const pos=[];
+  for(let ss=0;ss<6;ss++)for(let ff=0;ff<=NF;ff++)if(gn(ss,ff)===n)pos.push(`<span class="badge">${SN[ss]}/${ff}</span>`);
+  const info=document.getElementById('fbinfo');
+  info.className='ibox v';
+  info.innerHTML=`<strong>${n}</strong> &middot; ${pos.length} posiciones en el mástil<br>${pos.join('')}`;
+  buildFB('fbsvg',{root:n,click:true});
+}
+
+function renderFB(){
+  if(pracMode)return;
+  const fn=document.getElementById('fn').value;
+  buildFB('fbsvg',fn?{root:fn,click:true}:{click:true});
+  document.getElementById('fbinfo').className='ibox';
+}
+
+function togglePrac(){
+  pracMode=!pracMode;
+  document.getElementById('pbtn').classList.toggle('on',pracMode);
+  document.getElementById('pbtn').textContent=pracMode?'Salir':'Modo práctica';
+  document.getElementById('fn').disabled=pracMode;
+  if(pracMode)newQuiz();
+  else{renderFB();document.getElementById('fbinfo').className='ibox';}
+}
+
+function newQuiz(){
+  pracTarget=N[Math.floor(Math.random()*12)];
+  const info=document.getElementById('fbinfo');
+  info.className='ibox v';
+  info.innerHTML=`<div class="quiz-box"><div class="quiz-note">${pracTarget}</div><div class="quiz-hint">Encuentra y toca esta nota en el mástil · Puede aparecer en múltiples posiciones</div></div>`;
+  buildFB('fbsvg',{quiz:true,click:true});
+}
+
+// ── SCALES ────────────────────────────────────────────────────
+const SC={
+  major:{name:'Mayor',ivl:[0,2,4,5,7,9,11],desc:'La escala madre de la música occidental. Todo en teoría tonal parte de aquí. Sonido brillante, estable y resuelto.'},
+  minor:{name:'Menor natural',ivl:[0,2,3,5,7,8,10],desc:'Mismas notas que su relativa mayor, comenzando en el 6° grado. Oscura y melancólica. Beethoven, Metallica y Radiohead.'},
+  penta_minor:{name:'Pentatónica menor',ivl:[0,3,5,7,10],desc:'5 notas, infinitas posibilidades. La escala del blues, rock y metal. El mejor punto de partida para improvisar.'},
+  penta_major:{name:'Pentatónica mayor',ivl:[0,2,4,7,9],desc:'Versión brillante de la pentatónica. Perfecta sobre progresiones en mayor. Country, pop y rock.'},
+  blues:{name:'Blues',ivl:[0,3,5,6,7,10],desc:'Pentatónica menor + la "blue note" (♭5). Esa nota extra es todo el carácter del blues. Úsala con precisión.'},
+  dorian:{name:'Dórico',ivl:[0,2,3,5,7,9,10],desc:'Modo menor con 6ª mayor. Sonido latino, jazzy y funky. Carlos Santana, Miles Davis y Daft Punk.'},
+  mixolydian:{name:'Mixolidio',ivl:[0,2,4,5,7,9,10],desc:'Mayor con ♭7. El modo del rock y el funk. Slash, Hendrix y los Beatles lo usan constantemente.'}
+};
+
+function renderSC(){
+  const root=document.getElementById('globalRoot').value;
+  const type=document.getElementById('stype').value;
+  const sc=SC[type];
+  const ri=N.indexOf(root);
+  const scN=sc.ivl.map(i=>N[(ri+i)%12]);
+  buildFB('scsvg',{hl:scN,root,click:true,hFn:'hSC'});
+  const info=document.getElementById('scinfo');
+  info.style.display='block';
+  info.innerHTML=`<strong>${root} ${sc.name}</strong> &middot; ${scN.map(n=>`<span class="badge" style="${n===root?'background:rgba(216,90,48,.15);border-color:var(--acc-orange);color:var(--acc-orange)':'background:rgba(61,143,212,.1);border-color:var(--acc-blue);color:var(--acc-blue)'}">${n}</span>`).join('')}<br><span style="margin-top:4px;display:inline-block;color:var(--tx1)">${sc.desc}</span>`;
+}
+
+function hSC(n,s,f){
+  playFret(s,f);
+}
+
+// ── CHORD DATA ─────────────────────────────────────────────────
+const CH={
+  major:{name:'Mayor',ivl:[0,4,7],formula:'1 · 3 · 5',desc:'Estable y brillante. La tríada fundamental.'},
+  minor:{name:'Menor',ivl:[0,3,7],formula:'1 · ♭3 · 5',desc:'La 3ª baja medio tono → oscuro y melancólico.'},
+  maj7:{name:'Mayor 7',ivl:[0,4,7,11],formula:'1 · 3 · 5 · 7',desc:'Mayor + 7ª mayor. Sofisticado y romántico.'},
+  min7:{name:'Menor 7',ivl:[0,3,7,10],formula:'1 · ♭3 · 5 · ♭7',desc:'Oscuro pero suave. Frecuente en jazz y neo-soul.'},
+  dom7:{name:'Dom. 7',ivl:[0,4,7,10],formula:'1 · 3 · 5 · ♭7',desc:'El acorde de máxima tensión. V7 siempre quiere resolver al I.'},
+  sus2:{name:'Sus2',ivl:[0,2,7],formula:'1 · 2 · 5',desc:'Sin 3ª → ni mayor ni menor. Abierto y etéreo.'},
+  sus4:{name:'Sus4',ivl:[0,5,7],formula:'1 · 4 · 5',desc:'Tensión que pide resolución. Crea anticipación.'},
+  dim:{name:'Disminuido',ivl:[0,3,6],formula:'1 · ♭3 · ♭5',desc:'Máxima tensión. El vii° del sistema mayor.'}
+};
+
+// ── EMOTIONS DATA ──────────────────────────────────────────────
+const CHORDS_EM=[
+  {id:'major',name:'Mayor',mood:'Brillante · Estable · Afirmativo',moodShort:'Brillante',color:'#3d8fd4',
+   intervals:[0,4,7],
+   desc:'La sensación de "llegar". Estable, sin conflicto. La tónica en mayor es el hogar — donde el oyente puede descansar. El V en mayor crea una tensión que quiere resolver.',
+   tip:'Si quieres certeza, triunfo o energía positiva → mayor. La diferencia con el menor es solo UN semitono en la 3ª. Eso es todo.'},
+  {id:'minor',name:'Menor',mood:'Oscuro · Melancólico · Emotivo',moodShort:'Oscuro',color:'#7F77DD',
+   intervals:[0,3,7],
+   desc:'Un semitono abajo en la 3ª cambia todo el color. No es "triste" — es profundo. Beethoven, Metallica y Radiohead viven aquí. El vi menor en una tonalidad mayor es el acorde más humano de la progresión.',
+   tip:'Cuando quieras emoción real, profundidad, nostalgia → menor. Sustituir I por vi en cualquier momento añade sombra inmediatamente.'},
+  {id:'dom7',name:'Dom. 7',mood:'Tenso · Urgente · Bluesy',moodShort:'Tenso',color:'#BA7517',
+   intervals:[0,4,7,10],
+   desc:'El acorde que más quiere moverse. El V7 es la gravedad de la música tonal — siempre pide resolver al I. En el blues, esa tensión no resuelve y se convierte en el idioma.',
+   tip:'Úsalo cuando quieras que el oyente sienta que algo está por pasar. Después del V7 → el I se siente como alivio físico. Prueba G7 → C.'},
+  {id:'maj7',name:'Mayor 7',mood:'Soñador · Romántico · Sofisticado',moodShort:'Soñador',color:'#c45578',
+   intervals:[0,4,7,11],
+   desc:'Mayor más la 7ª mayor. No resuelve — se queda flotando en un espacio cálido. Jazz, bossa nova, R&B. El Imaj7 es el hogar más rico que existe.',
+   tip:'Reemplaza cualquier I o IV por maj7 y la progresión se vuelve más sofisticada al instante. Prueba Cmaj7 donde usabas C.'},
+  {id:'min7',name:'Menor 7',mood:'Suave · Oscuro · Introspectivo',moodShort:'Introspectivo',color:'#534AB7',
+   intervals:[0,3,7,10],
+   desc:'Oscuro pero sin tensión urgente. El ii en jazz casi siempre es min7. Am7 es uno de los acordes más usados en soul, neo-soul y R&B.',
+   tip:'Sustituye tus acordes menores por min7 en contextos lentos. Misma estructura, más textura. Es el mismo sentimiento con más capas.'},
+  {id:'sus2',name:'Sus2',mood:'Flotante · Abierto · Etéreo',moodShort:'Etéreo',color:'#7a8a80',
+   intervals:[0,2,7],
+   desc:'Sin 3ª — no es mayor ni menor. Ambiguo, abierto, contemplativo. Perfecto para intros antes de comprometerte con un color emocional definido.',
+   tip:'Úsalo como pregunta antes de la respuesta. El sus2 abre; el major o minor que sigue define el sentimiento. Crea expectativa.'},
+  {id:'sus4',name:'Sus4',mood:'Tenso · Anticipación · En espera',moodShort:'Anticipación',color:'#4a9020',
+   intervals:[0,5,7],
+   desc:'Tensión que pide resolver al mayor. Crea anticipación física. Clásico en rock (The Who, Pink Floyd). El Vsus4 → V → I es uno de los movimientos más satisfactorios.',
+   tip:'Prueba Gsus4 → G → C. Esa bajada de la 4ª a la 3ª es resolución pura. Funciona en cualquier tonalidad.'},
+  {id:'dim',name:'Disminuido',mood:'Dramático · Inestable · Oscuro',moodShort:'Dramático',color:'#a03030',
+   intervals:[0,3,6],
+   desc:'Máxima tensión. Tres notas equidistantes — ninguna quiere quedarse. Ideal como acorde de paso dramático antes de una resolución impactante.',
+   tip:'No lo uses como acorde base — úsalo para llegar a otro lado. El vii° → I es el mayor alivio armónico que existe en la música tonal.'},
+];
+
+const IV_DEFS={
+  maj:{note:'La 3ª mayor (4 semitonos) = brillante, afirmativo.',
+    slots:[{c:'iv-root',l:'1',s:0},{c:'',l:'·'},{c:'',l:'·'},{c:'',l:'·'},{c:'iv-M3',l:'3',s:4},{c:'',l:'·'},{c:'',l:'·'},{c:'iv-p5',l:'5',s:7}]},
+  min:{note:'La 3ª menor (3 semitonos) = oscuro, emotivo. Un solo semitono de diferencia cambia todo el color.',
+    slots:[{c:'iv-root',l:'1',s:0},{c:'',l:'·'},{c:'',l:'·'},{c:'iv-m3',l:'♭3',s:3},{c:'',l:'·'},{c:'',l:'·'},{c:'',l:'·'},{c:'iv-p5',l:'5',s:7}]},
+  dom7:{note:'La ♭7 (10 semitonos) añade tensión urgente. Este acorde siempre quiere resolver al I.',
+    slots:[{c:'iv-root',l:'1',s:0},{c:'',l:'·'},{c:'',l:'·'},{c:'',l:'·'},{c:'iv-M3',l:'3',s:4},{c:'',l:'·'},{c:'',l:'·'},{c:'iv-p5',l:'5',s:7},{c:'',l:'·'},{c:'',l:'·'},{c:'iv-b7',l:'♭7',s:10}]},
+  maj7:{note:'La 7ª mayor (11 semitonos) crea un sonido soñador y suspendido. No resuelve — flota.',
+    slots:[{c:'iv-root',l:'1',s:0},{c:'',l:'·'},{c:'',l:'·'},{c:'',l:'·'},{c:'iv-M3',l:'3',s:4},{c:'',l:'·'},{c:'',l:'·'},{c:'iv-p5',l:'5',s:7},{c:'',l:'·'},{c:'',l:'·'},{c:'',l:'·'},{c:'iv-M7',l:'7',s:11}]},
+  sus2:{note:'Sin 3ª = sin color emocional definido. Ambiguo y abierto. La 2ª no es ni brillante ni oscura.',
+    slots:[{c:'iv-root',l:'1',s:0},{c:'',l:'·'},{c:'iv-m3',l:'2',s:2},{c:'',l:'·'},{c:'',l:'·'},{c:'',l:'·'},{c:'',l:'·'},{c:'iv-p5',l:'5',s:7}]},
+  sus4:{note:'La 4ª (5 semitonos) crea tensión que busca bajar a la 3ª. Anticipación pura.',
+    slots:[{c:'iv-root',l:'1',s:0},{c:'',l:'·'},{c:'',l:'·'},{c:'',l:'·'},{c:'',l:'·'},{c:'iv-M3',l:'4',s:5},{c:'',l:'·'},{c:'iv-p5',l:'5',s:7}]},
+};
+
+// ── EMOTIONS UI ────────────────────────────────────────────────
+let curChord=null;
+
+function showIv(type,btn){
+  document.querySelectorAll('#sec-em .ctrl button').forEach(b=>b.classList.remove('on'));
+  btn.classList.add('on');
+  const iv=IV_DEFS[type];
+  let html=`<div class="iv-row">`;
+  iv.slots.forEach(s=>{
+    const hasVal=s.s!==undefined;
+    html+=`<div class="iv-cell ${s.c||'iv-gap'}">${s.l}</div>`;
+  });
+  html+=`</div><p class="iv-note">${iv.note}</p>`;
+  document.getElementById('iv-display').innerHTML=html;
+  const semis=iv.slots.filter(s=>s.s!==undefined).map(s=>s.s);
+  playIvSeq(semis);
+}
+
+function renderChordGrid(){
+  const grid=document.getElementById('chord-grid');
+  grid.innerHTML=CHORDS_EM.map(c=>`
+    <div class="chord-card ${curChord===c.id?'active':''}" onclick="selectChord('${c.id}')">
+      <div class="cc-accent" style="background:${c.color}"></div>
+      <div class="cc-name">${c.name}</div>
+      <div class="cc-mood" style="color:${c.color}">${c.moodShort}</div>
+      <div class="cc-formula">${c.intervals.join(' · ')}</div>
+      <div class="cc-play">▶ escuchar</div>
+    </div>
+  `).join('');
+}
+
+function selectChord(id){
+  const same=curChord===id;
+  curChord=same?null:id;
+  renderChordGrid();
+  const box=document.getElementById('detail-box');
+  if(!curChord){box.className='detail-box';return;}
+  const c=CHORDS_EM.find(x=>x.id===id);
+  box.className='detail-box v';
+  const root=document.getElementById('globalRoot').value;
+  const rootLower=id==='minor'||id==='min7'?'m':id==='dim'?'°':'';
+  box.innerHTML=`
+    <div class="db-name" style="color:${c.color}">${root}${rootLower} ${c.name}</div>
+    <div class="db-meta">${c.mood} &nbsp;·&nbsp; ${c.intervals.map((iv,i)=>['1','♭3/3','2/4/5','♭7/7'][Math.min(i,3)]).join(' ')}</div>
+    <div class="db-desc">${c.desc}</div>
+    <div class="db-tip"><strong>Cómo usarlo:</strong> ${c.tip}</div>
+  `;
+  if(!same) playChordArp(c.intervals);
+}
+
+// ── PROGRESSIONS ──────────────────────────────────────────────
+const MAJ_IVL=[0,2,4,5,7,9,11],MAJ_DEG=['I','ii','iii','IV','V','vi','vii°'],MAJ_TYP=['major','minor','minor','major','major','minor','dim'];
+const MIN_IVL=[0,2,3,5,7,8,10],MIN_DEG=['i','ii°','III','iv','v','VI','VII'],MIN_TYP=['minor','dim','major','minor','minor','major','major'];
+const PROGS={
+  major:[
+    {name:'Pop progression',roman:['I','V','vi','IV'],feel:'La más usada del pop. Reconocible al instante.',ex:"Let It Be · With or Without You · Don't Stop Believin'"},
+    {name:'Blues I-IV-V',roman:['I','IV','V'],feel:'La base del blues, rock y country. Directa y poderosa.',ex:'La Bamba · Johnny B. Goode · Sweet Home Chicago'},
+    {name:'50s progression',roman:['I','vi','IV','V'],feel:'Nostálgica y romántica. Sonido vintage.',ex:"Stand By Me · Can't Help Falling in Love"},
+    {name:'Jazz ii-V-I',roman:['ii','V','I'],feel:'El movimiento fundamental del jazz. Tensión perfecta.',ex:'Autumn Leaves · All The Things You Are · Misty'},
+    {name:'Canon de Pachelbel',roman:['I','V','vi','iii'],feel:'Épica y cinematográfica.',ex:'Canon in D · innumerables canciones pop/rock'}
+  ],
+  minor:[
+    {name:'Minor rock i-VII-VI',roman:['i','VII','VI','VII'],feel:'Oscura pero con movimiento. Omnipresente en rock.',ex:'Stairway to Heaven · Creep · Nothing Else Matters'},
+    {name:'Minor blues i-iv-v',roman:['i','iv','v'],feel:'La progresión menor más pura. Tensa y oscura.',ex:"The Thrill Is Gone · Little Wing"},
+    {name:'Épica i-VI-III-VII',roman:['i','VI','III','VII'],feel:'Cinematográfica y dramática. Metal y soundtracks.',ex:'Game of Thrones · Numb · Believer'},
+    {name:'Andaluza i-VII-VI-v',roman:['i','VII','VI','v'],feel:'Flamenco e intenso. Movimiento descendente.',ex:'Bases de flamenco · Sultans of Swing'}
+  ]
+};
+
+function renderPR(){
+  stopPlay();
+  const root=document.getElementById('globalRoot').value;
+  const mode=document.getElementById('pmode').value;
+  const ri=N.indexOf(root);
+  const[degs,typs,ivls]=mode==='major'?[MAJ_DEG,MAJ_TYP,MAJ_IVL]:[MIN_DEG,MIN_TYP,MIN_IVL];
+  document.getElementById('degrow').innerHTML=degs.map((d,i)=>{
+    const cN=N[(ri+ivls[i])%12];
+    const tl=typs[i]==='major'?'':typs[i]==='minor'?'m':'°';
+    const cls=i===0?'ton':i===4?'dom_':'';
+    return `<div class="deg ${cls}" style="cursor:pointer" onclick="degClick(${i})" title="1 clic = escuchar · 2 clics = añadir al constructor">
+      <div class="deg-r">${d}</div>
+      <div class="deg-n">${cN}${tl}</div>
+    </div>`;
+  }).join('');
+  const progs=PROGS[mode];
+  const rr=r=>{
+    const idx=degs.indexOf(r);if(idx<0)return r;
+    const cN=N[(ri+ivls[idx])%12];
+    const tl=typs[idx]==='major'?'':typs[idx]==='minor'?'m':'°';
+    return `${cN}${tl}`;
+  };
+  document.getElementById('plist').innerHTML=progs.map(p=>{
+    const cn=p.roman.map(rr);
+    return `<div class="pcard" onclick="this.classList.toggle('open')">
+      <div class="pcard-name">${p.name}</div>
+      <div class="pcard-roman">${p.roman.join(' → ')} &nbsp;·&nbsp; ${cn.join(' → ')}</div>
+      <div class="pcard-detail"><p style="margin:0 0 4px"><strong>Feeling:</strong> ${p.feel}</p><p style="margin:0;color:var(--tx2)"><strong>Canciones:</strong> ${p.ex}</p></div>
+    </div>`;
+  }).join('');
+}
+
+// ── PROGRESSION BUILDER ───────────────────────────────────────
+let builderSeq=[], builderPlaying=false, builderTimer=null, builderPos=0;
+let dragSrcIdx=null, degClickTimer={}, degClickCount={};
+
+function degClick(i){
+  // single click = preview sound; double click = add to builder
+  const key='deg'+i;
+  degClickCount[key]=(degClickCount[key]||0)+1;
+  if(degClickTimer[key]) clearTimeout(degClickTimer[key]);
+  if(degClickCount[key]===1){
+    // preview immediately
+    previewDegChord(i);
+    degClickTimer[key]=setTimeout(()=>{degClickCount[key]=0;},350);
+  } else {
+    degClickCount[key]=0;
+    addToBuilder(i);
+    // flash confirmation
+    const el=document.querySelectorAll('#degrow .deg')[i];
+    if(el){el.style.background='rgba(216,90,48,.2)';setTimeout(()=>el.style.background='',300);}
+  }
+}
+
+function previewDegChord(degIdx){
+  const root=document.getElementById('globalRoot').value;
+  const mode=document.getElementById('pmode').value;
+  const ri=N.indexOf(root);
+  const[,typs,ivls]=mode==='major'?[MAJ_DEG,MAJ_TYP,MAJ_IVL]:[MIN_DEG,MIN_TYP,MIN_IVL];
+  const base=48+ri+ivls[degIdx];
+  CH[typs[degIdx]].ivl.forEach(iv=>playMidi(base+iv,0,1.8,0.22));
+}
+
+function addToBuilder(degIdx){
+  const root=document.getElementById('globalRoot').value;
+  const mode=document.getElementById('pmode').value;
+  const ri=N.indexOf(root);
+  const[degs,typs,ivls]=mode==='major'?[MAJ_DEG,MAJ_TYP,MAJ_IVL]:[MIN_DEG,MIN_TYP,MIN_IVL];
+  const typ=typs[degIdx];
+  const chordRoot=N[(ri+ivls[degIdx])%12];
+  const suffix=typ==='major'?'':typ==='minor'?'m':'°';
+  builderSeq.push({
+    roman:degs[degIdx], typ, chordRoot, suffix,
+    intervals:CH[typ].ivl, rootOffset:ivls[degIdx],
+    uid:Date.now()+Math.random()
+  });
+  renderBuilderLane();
+}
+
+function removeFromBuilder(uid){
+  builderSeq=builderSeq.filter(c=>c.uid!==uid);
+  renderBuilderLane();
+}
+
+function clearBuilder(){
+  stopPlay();
+  builderSeq=[];
+  renderBuilderLane();
+}
+
+function renderBuilderLane(){
+  const lane=document.getElementById('builderLane');
+  if(builderSeq.length===0){
+    lane.innerHTML='<span class="builder-empty">← Doble clic en un acorde diatónico para añadirlo</span>';
+    return;
+  }
+  lane.innerHTML=builderSeq.map((c,i)=>`
+    <div class="b-chip ${builderPlaying&&builderPos===i?'playing':''}"
+         draggable="true"
+         ondragstart="bDragStart(${i})"
+         ondragover="bDragOver(event,${i})"
+         ondrop="bDragDrop(event,${i})"
+         ondragleave="bDragLeave(event)"
+         ondragend="bDragEnd()">
+      <div class="b-chip-body" onclick="previewBuilderChord(${i})">
+        <div class="b-chip-roman">${c.roman}</div>
+        <div class="b-chip-name">${c.chordRoot}${c.suffix}</div>
+      </div>
+      <div class="b-chip-del" onclick="removeFromBuilder(${c.uid})">×</div>
+    </div>
+    ${i<builderSeq.length-1?'<span class="b-chip-arrow">→</span>':''}
+  `).join('');
+  // scroll to end when adding
+  lane.scrollLeft=lane.scrollWidth;
+}
+
+function previewBuilderChord(idx){
+  if(builderPlaying)return;
+  const c=builderSeq[idx];if(!c)return;
+  const ri=N.indexOf(document.getElementById('globalRoot').value);
+  const base=48+ri+c.rootOffset;
+  c.intervals.forEach(iv=>playMidi(base+iv,0,1.8,0.22));
+}
+
+// ── DRAG & DROP ────────────────────────────────────────────────
+function bDragStart(i){dragSrcIdx=i;document.getElementById('builderLane').classList.add('drag-active');}
+function bDragOver(e,i){e.preventDefault();document.querySelectorAll('.b-chip').forEach((el,j)=>el.classList.toggle('drag-over',j===i&&i!==dragSrcIdx));}
+function bDragLeave(e){e.currentTarget.classList.remove('drag-over');}
+function bDragDrop(e,i){
+  e.preventDefault();
+  if(dragSrcIdx===null||dragSrcIdx===i)return;
+  const moved=builderSeq.splice(dragSrcIdx,1)[0];
+  builderSeq.splice(i,0,moved);
+  dragSrcIdx=null;
+  renderBuilderLane();
+}
+function bDragEnd(){
+  dragSrcIdx=null;
+  document.querySelectorAll('.b-chip').forEach(el=>el.classList.remove('drag-over'));
+  document.getElementById('builderLane').classList.remove('drag-active');
+}
+
+// ── PLAYBACK ───────────────────────────────────────────────────
+function togglePlay(){
+  if(builderPlaying) stopPlay();
+  else startPlay();
+}
+
+function startPlay(){
+  if(builderSeq.length===0) return;
+  if(!sndOn) toggleSound();
+  builderPlaying=true;
+  builderPos=0;
+  document.getElementById('playBtn').innerHTML='■ Detener';
+  document.getElementById('playBtn').classList.add('playing');
+  stepPlay();
+}
+
+function stopPlay(){
+  builderPlaying=false;
+  if(builderTimer){clearTimeout(builderTimer);builderTimer=null;}
+  const btn=document.getElementById('playBtn');
+  if(btn){btn.innerHTML='▶ Reproducir';btn.classList.remove('playing');}
+  renderBuilderLane();
+}
+
+function stepPlay(){
+  if(!builderPlaying) return;
+  renderBuilderLane();
+  // scroll active chip into view
+  const chips=document.querySelectorAll('.b-chip');
+  if(chips[builderPos]) chips[builderPos].scrollIntoView({behavior:'smooth',block:'nearest',inline:'center'});
+  const c=builderSeq[builderPos];
+  if(c){
+    const ri=N.indexOf(document.getElementById('globalRoot').value);
+    const base=48+ri+c.rootOffset;
+    c.intervals.forEach(iv=>playMidi(base+iv,0,1.8,0.22));
+  }
+  const bpm=parseInt(document.getElementById('bpmSlider').value);
+  const ms=(60/bpm)*1000*2; // 2 beats per chord
+  builderTimer=setTimeout(()=>{
+    builderPos++;
+    if(builderPos>=builderSeq.length){
+      if(document.getElementById('loopChk').checked){builderPos=0;}
+      else{stopPlay();return;}
+    }
+    stepPlay();
+  },ms);
+}
+
+// ── PLAN ───────────────────────────────────────────────────────
+const PLAN=[
+  {n:1,week:'Semana 1 — El mapa del diapasón',tasks:['Memoriza las notas en la cuerda 6 (low E): E F G A B C D E. Di el nombre en voz alta mientras tocas cada traste.','Memoriza las notas en la cuerda 5 (A): A B C D E F G A.','Regla de oro: la cuerda 1 (high e) y la 6 (low E) son iguales — una octava arriba.','Usa el Modo Práctica del Diapasón: identifica al menos 15 notas por día sin ver la respuesta.','Meta: decir de memoria todas las notas en cuerdas 5 y 6 en menos de 30 segundos.']},
+  {n:2,week:'Semana 2 — Tu primera escala: la pentatónica menor',tasks:['Aprende la posición 1 de la pentatónica menor. Raíz en el 5° traste = Am penta.','Toca sobre una backing track en A menor. Empieza a 60 BPM, sube gradualmente.','Aprende la posición 1 de la escala mayor en C. Conéctala con las notas memorizadas.','Descubre la relación relativa: penta menor de A = penta mayor de C. Mismas 5 notas.','Meta: tocar la pentatónica menor en cualquier tonalidad moviendo la posición 1 por el mástil.']},
+  {n:3,week:'Semana 3 — Construcción de acordes y emociones',tasks:['Usa la pestaña Emociones: toca cada tipo de acorde con el sonido activado. ¿Qué sientes con cada uno?','Aprende a construir desde intervalos. Mayor = 1-3-5. Menor = 1-♭3-5. UN semitono cambia todo.','Busca las notas de acordes que ya conoces (Em, Am, C, G, D) en el diapasón.','Practica sustituir acordes: reemplaza C por Cmaj7, Am por Am7. Escucha la diferencia.','Meta: construir cualquier acorde mayor o menor desde su raíz, sin memorizar posiciones.']},
+  {n:4,week:'Semana 4 — Progresiones y armonía funcional',tasks:['Aprende el cifrado romano: en C mayor los 7 acordes son I ii iii IV V vi vii°.','Practica I-V-vi-IV en C mayor (C G Am F) y transponla a G mayor (G D Em C).','Entiende las funciones: I=hogar · IV=movimiento · V=tensión · vi=melancolía.','Improvisa sobre backing track usando la pentatónica menor de la tónica.','Meta: identificar la tonalidad de una canción y elegir la escala correcta para improvisar.']},
+  {n:5,week:'Semana 5+ — Profundización',tasks:['Modos: Dórico (Santana, funk), Mixolidio (rock, blues), Frigio (flamenco, metal).','Acordes de séptima: la diferencia entre G y G7 es una nota que añade movimiento armónico.','Analiza canciones con cifrado romano. ¿Qué progresión usa? ¿En qué tonalidad?','Grábate improvisando y escucha críticamente. El oído es tu mejor maestro.','CAGED completo: conecta las 5 posiciones de cada escala para moverte libre por el mástil.']}
+];
+
+function renderPL(){
+  document.getElementById('planlist').innerHTML=PLAN.map(w=>`
+    <div class="wcard">
+      <div class="wcard-title"><div class="wnum">${w.n}</div>${w.week}</div>
+      <ul class="wlist">${w.tasks.map(t=>`<li>${t}</li>`).join('')}</ul>
+    </div>
+  `).join('');
+}
+
+// ── ROOT CHANGE ────────────────────────────────────────────────
+function onRootChange(){
+  const tab=curTab;
+  if(tab==='fb') renderFB();
+  if(tab==='em'){
+    if(curChord){
+      const c=CHORDS_EM.find(x=>x.id===curChord);
+      if(c) playChordArp(c.intervals);
+    }
+  }
+  if(tab==='sc') renderSC();
+  if(tab==='pr') renderPR();
+}
+
+// ── TAB SWITCHING ─────────────────────────────────────────────
+function showTab(id,btn){
+  curTab=id;
+  document.querySelectorAll('.sec').forEach(s=>s.classList.remove('on'));
+  document.querySelectorAll('.tabs button').forEach(b=>b.classList.remove('on'));
+  document.getElementById('sec-'+id).classList.add('on');
+  btn.classList.add('on');
+  if(id==='fb') renderFB();
+  if(id==='sc') renderSC();
+  if(id==='pr') renderPR();
+}
+
+// ── INIT ──────────────────────────────────────────────────────
+function init(){
+  document.getElementById('fn').innerHTML='<option value="">— todas —</option>'+N.map(n=>`<option>${n}</option>`).join('');
+  renderFB();
+  showIv('maj',document.querySelector('#sec-em .ctrl button'));
+  renderChordGrid();
+  renderSC();
+  renderPR();
+  renderPL();
+}
+init();
+</script>
+</body>
+</html>
